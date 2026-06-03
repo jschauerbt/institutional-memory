@@ -46,6 +46,8 @@ def main() -> None:
         raise SystemExit("Set ANTHROPIC_API_KEY before running.")
 
     main_agent_id = Path(".agent_id").read_text().strip()
+    environment_id = Path(".environment_id").read_text().strip()
+    memory_store_id = Path(".memory_store_id").read_text().strip()
 
     client = Anthropic(
         api_key=api_key,
@@ -76,7 +78,18 @@ def main() -> None:
         print(f"Curator agent created: {curator_id}")
 
     # Run a curation session. In production this would be a scheduled Routine.
-    session = client.beta.sessions.create(agent=curator_id)
+    session = client.beta.sessions.create(
+        agent=curator_id,
+        environment_id=environment_id,
+        resources=[
+            {
+                "type": "memory_store",
+                "memory_store_id": memory_store_id,
+                "access": "read_write",
+                "instructions": "Mounted at /mnt/memory/. This is the store you are curating.",
+            }
+        ],
+    )
     client.beta.sessions.events.send(
         session.id,
         events=[
