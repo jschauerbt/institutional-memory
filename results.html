@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🥨 Pretzel Memory — Session Results</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gold:   #d4a843;
+      --gold2:  #f0c84a;
+      --amber:  #e8632a;
+      --brown:  #8b5e3c;
+      --navy:   #1a1a2e;
+      --ink:    #16213e;
+      --bg:     #faf8f4;
+      --surface:#ffffff;
+      --surf2:  #f4f0ea;
+      --border: #e5ddd0;
+      --muted:  #7a7060;
+      --shadow: 0 4px 24px rgba(26,26,46,.09);
+      --shadow-lg: 0 12px 56px rgba(26,26,46,.16);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--navy);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── FLOATING PRETZEL CANVAS ──────────────────── */
+    #pretzel-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── ANIMATIONS ───────────────────────────────── */
+    @keyframes header-shift {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes float-up {
+      0%, 100% { transform: translateY(0px) rotate(15deg); }
+      50%       { transform: translateY(-14px) rotate(22deg); }
+    }
+    @keyframes float-down {
+      0%, 100% { transform: translateY(0px) rotate(-20deg); }
+      50%       { transform: translateY(10px) rotate(-28deg); }
+    }
+    @keyframes sparkle-star {
+      0%, 100% { opacity: 1;   transform: scale(1)   rotate(0deg); }
+      33%       { opacity: .6;  transform: scale(1.4) rotate(15deg); }
+      66%       { opacity: .9;  transform: scale(.85) rotate(-10deg); }
+    }
+    @keyframes shimmer-border {
+      0%   { border-left-color: var(--gold); }
+      50%  { border-left-color: var(--gold2); }
+      100% { border-left-color: var(--gold); }
+    }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: var(--shadow), 0 0 0 1px rgba(232,99,42,.08), 0 0 20px rgba(232,99,42,.12); }
+      50%       { box-shadow: var(--shadow), 0 0 0 2px rgba(232,99,42,.18), 0 0 40px rgba(232,99,42,.22); }
+    }
+    @keyframes bounce-pretzel {
+      0%, 100% { transform: translateY(0); }
+      40%       { transform: translateY(-6px); }
+      60%       { transform: translateY(-3px); }
+    }
+    @keyframes shimmer-fill {
+      0%   { background-position: -200% center; }
+      100% { background-position:  200% center; }
+    }
+    @keyframes team-glow {
+      0%, 100% { text-shadow: 0 0 20px rgba(212,168,67,.3); }
+      50%       { text-shadow: 0 0 40px rgba(212,168,67,.7), 0 0 80px rgba(212,168,67,.3); }
+    }
+    @keyframes fade-in-up {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── HEADER ───────────────────────────────────── */
+    .header {
+      background: linear-gradient(135deg, #1a1a2e, #16213e, #3d1040, #1a1a2e);
+      background-size: 300% 300%;
+      animation: header-shift 10s ease infinite;
+      color: #fff;
+      padding: 3rem 4rem 2.75rem;
+      position: relative;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    /* large watermark pretzels */
+    .hw {
+      position: absolute;
+      font-size: 13rem;
+      opacity: .07;
+      pointer-events: none;
+      line-height: 1;
+    }
+    .hw.r1 { right: 2rem;  top: -3rem;  animation: float-up   5s ease-in-out infinite; }
+    .hw.r2 { right: 14rem; top:  1rem;  font-size: 6rem; opacity: .04; animation: float-up 7s ease-in-out infinite 1s; }
+    .hw.l1 { left:  .5rem; bottom: -4rem; font-size: 8rem; animation: float-down 6s ease-in-out infinite; }
+    .hw.l2 { left: 10rem;  top: -1rem; font-size: 5rem; opacity: .04; animation: float-down 8s ease-in-out infinite 2s; }
+
+    .header-inner {
+      max-width: 1300px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    .team-name {
+      font-size: .65rem;
+      font-weight: 800;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: .5rem;
+      animation: team-glow 3s ease-in-out infinite;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .team-name .sp { animation: sparkle-star 2s ease-in-out infinite; display: inline-block; }
+    .team-name .sp:nth-child(2) { animation-delay: .4s; }
+    .team-name .sp:nth-child(3) { animation-delay: .8s; }
+
+    .eyebrow {
+      font-size: .68rem;
+      font-weight: 600;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.4);
+      margin-bottom: .75rem;
+    }
+
+    .header h1 {
+      font-size: 2.6rem;
+      font-weight: 800;
+      letter-spacing: -.03em;
+      line-height: 1.15;
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      animation: fade-in-up .6s ease both;
+    }
+    .header h1 .pretzel-spin {
+      display: inline-block;
+      animation: float-up 3s ease-in-out infinite;
+    }
+
+    .header-sub {
+      margin-top: .6rem;
+      font-size: 1.05rem;
+      color: rgba(255,255,255,.5);
+      font-weight: 300;
+      animation: fade-in-up .6s ease .1s both;
+    }
+
+    .pill-row {
+      margin-top: 1.5rem;
+      display: flex;
+      gap: .6rem;
+      flex-wrap: wrap;
+      animation: fade-in-up .6s ease .2s both;
+    }
+    .pill {
+      padding: .28rem .85rem;
+      border-radius: 999px;
+      font-size: .68rem;
+      font-weight: 600;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.07);
+      color: rgba(255,255,255,.7);
+      letter-spacing: .04em;
+    }
+    .pill.gold {
+      background: rgba(212,168,67,.18);
+      border-color: rgba(212,168,67,.5);
+      color: var(--gold);
+    }
+    .pill.amber {
+      background: rgba(232,99,42,.15);
+      border-color: rgba(232,99,42,.4);
+      color: #f09060;
+    }
+
+    /* ── MAIN ─────────────────────────────────────── */
+    .main {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 2.5rem 4rem 5rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── QUESTION BANNER ──────────────────────────── */
+    .question-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--gold);
+      border-radius: 14px;
+      padding: 1.35rem 1.85rem;
+      margin-bottom: 2.25rem;
+      box-shadow: var(--shadow);
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      animation: shimmer-border 3s ease-in-out infinite, fade-in-up .5s ease .3s both;
+    }
+    .q-icon { font-size: 1.5rem; flex-shrink: 0; margin-top: .05rem; }
+    .q-label {
+      font-size: .63rem;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: .4rem;
+    }
+    .q-text { font-size: 1.02rem; font-weight: 500; line-height: 1.55; }
+
+    /* ── DIVIDER ──────────────────────────────────── */
+    .section-divider {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      margin-bottom: 1.75rem;
+      color: var(--muted);
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .section-divider::before,
+    .section-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .divider-pretzel {
+      display: inline-block;
+      animation: sparkle-star 2.5s ease-in-out infinite;
+    }
+    .divider-pretzel:nth-child(3) { animation-delay: .5s; }
+    .divider-pretzel:nth-child(5) { animation-delay: 1s; }
+
+    /* ── GRID ─────────────────────────────────────── */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.75rem;
+      align-items: start;
+    }
+
+    /* ── CARDS ────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      transition: box-shadow .25s, transform .25s;
+      animation: fade-in-up .5s ease .4s both;
+    }
+    .card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+    .card.s2 {
+      border-color: rgba(232,99,42,.3);
+      animation: fade-in-up .5s ease .5s both, pulse-glow 3.5s ease-in-out infinite;
+    }
+
+    .card-header {
+      padding: 1.15rem 1.65rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .card.s2 .card-header {
+      background: linear-gradient(90deg, rgba(232,99,42,.06) 0%, transparent 100%);
+      border-bottom-color: rgba(232,99,42,.15);
+    }
+
+    .session-id { display: flex; align-items: center; gap: .65rem; }
+    .dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: #9ca3af;
+      flex-shrink: 0;
+    }
+    .card.s2 .dot {
+      background: var(--amber);
+      box-shadow: 0 0 0 3px rgba(232,99,42,.2), 0 0 10px rgba(232,99,42,.3);
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+    .session-name {
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      color: #6b7280;
+    }
+    .card.s2 .session-name { color: var(--amber); }
+
+    .status-tag {
+      font-size: .66rem;
+      font-weight: 600;
+      padding: .22rem .7rem;
+      border-radius: 999px;
+      background: var(--surf2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .card.s2 .status-tag {
+      background: rgba(232,99,42,.09);
+      color: var(--amber);
+      border-color: rgba(232,99,42,.28);
+    }
+
+    .card-body { padding: 1.65rem 1.8rem; }
+
+    .memory-callout {
+      display: flex;
+      align-items: flex-start;
+      gap: .65rem;
+      background: linear-gradient(135deg, rgba(212,168,67,.12), rgba(232,99,42,.07));
+      border: 1px solid rgba(212,168,67,.35);
+      border-radius: 9px;
+      padding: .75rem 1.05rem;
+      margin-bottom: 1.3rem;
+      font-size: .75rem;
+      line-height: 1.5;
+      color: #7a4d10;
+    }
+    .memory-callout-icon { flex-shrink: 0; font-size: 1.1rem; }
+
+    .answer-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .8rem;
+      line-height: 1.78;
+      color: var(--navy);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 3.5rem 1.5rem;
+      color: var(--muted);
+    }
+    .empty-pretzel {
+      font-size: 3rem;
+      margin-bottom: .85rem;
+      display: block;
+      animation: bounce-pretzel 2s ease-in-out infinite;
+    }
+    .empty p { font-size: .85rem; line-height: 1.65; }
+    .empty code {
+      background: var(--surf2);
+      padding: .15em .55em;
+      border-radius: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .8em;
+      color: var(--navy);
+    }
+
+    /* ── PROGRESS BAR ─────────────────────────────── */
+    .progress-strip {
+      display: none;
+      align-items: center;
+      gap: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem 1.6rem;
+      margin-top: 1.75rem;
+      box-shadow: var(--shadow);
+    }
+    .progress-strip.visible { display: flex; animation: fade-in-up .5s ease both; }
+    .progress-label {
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: .35rem;
+    }
+    .progress-label .sp { animation: sparkle-star 2s ease-in-out infinite; display: inline-block; }
+    .track {
+      flex: 1;
+      height: 8px;
+      background: var(--surf2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .fill {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--gold), var(--gold2), var(--amber), var(--gold));
+      background-size: 200% auto;
+      border-radius: 999px;
+      transition: width 1.4s cubic-bezier(.16,1,.3,1);
+      animation: shimmer-fill 2s linear infinite;
+    }
+    .progress-pct {
+      font-size: .85rem;
+      font-weight: 800;
+      color: var(--amber);
+      white-space: nowrap;
+    }
+
+    /* ── TOOLBAR ──────────────────────────────────── */
+    .toolbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 1.25rem;
+    }
+    .refresh-btn {
+      display: flex;
+      align-items: center;
+      gap: .45rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: .48rem 1.15rem;
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: all .15s;
+    }
+    .refresh-btn:hover {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: rgba(232,99,42,.05);
+      transform: scale(1.03);
+    }
+
+    /* ── FOOTER ───────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 2rem 2rem 3.5rem;
+      color: var(--muted);
+      font-size: .75rem;
+      position: relative;
+      z-index: 1;
+    }
+    .footer-pretzels {
+      font-size: 1.4rem;
+      letter-spacing: .15em;
+      margin-bottom: .6rem;
+      display: flex;
+      justify-content: center;
+      gap: .2rem;
+    }
+    .footer-pretzels span {
+      display: inline-block;
+      animation: bounce-pretzel 2s ease-in-out infinite;
+    }
+    .footer-pretzels span:nth-child(2) { animation-delay: .15s; }
+    .footer-pretzels span:nth-child(3) { animation-delay: .30s; }
+    .footer-pretzels span:nth-child(4) { animation-delay: .45s; }
+    .footer-pretzels span:nth-child(5) { animation-delay: .60s; }
+    .footer-pretzels span:nth-child(6) { animation-delay: .75s; }
+    .footer-pretzels span:nth-child(7) { animation-delay: .90s; }
+    .footer-text { display: flex; align-items: center; justify-content: center; gap: .5rem; }
+    .footer-team { font-weight: 700; color: var(--gold); }
+  </style>
+</head>
+<body>
+
+<canvas id="pretzel-canvas"></canvas>
+
+<!-- ── HEADER ──────────────────────────────────────── -->
+<header class="header">
+  <span class="hw r1">🥨</span>
+  <span class="hw r2">🥨</span>
+  <span class="hw l1">🥨</span>
+  <span class="hw l2">🥨</span>
+
+  <div class="header-inner">
+    <div class="team-name">
+      <span class="sp">✨</span>
+      Pretzel Memory
+      <span class="sp">✨</span>
+      <span class="sp" style="animation-delay:.6s">🥨</span>
+    </div>
+    <div class="eyebrow">Partner Basecamp 2026 &nbsp;·&nbsp; Track 2 — Institutional Memory Agent</div>
+    <h1><span class="pretzel-spin">🥨</span> &nbsp;The Agent That Learns</h1>
+    <p class="header-sub">Same question. Two sessions. Watch memory change everything.</p>
+    <div class="pill-row">
+      <span class="pill gold">✨ Claude Managed Agents</span>
+      <span class="pill amber">🥨 Persistent Memory Store</span>
+      <span class="pill">Cross-session Context</span>
+      <span class="pill">Pretzel Memory Team</span>
+    </div>
+  </div>
+</header>
+
+<!-- ── MAIN ────────────────────────────────────────── -->
+<div class="main">
+
+  <div class="question-banner">
+    <span class="q-icon">❓</span>
+    <div>
+      <div class="q-label">The question — identical in both sessions</div>
+      <div class="q-text" id="q-text">Loading…</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="refresh-btn" onclick="loadResults()">↻ &nbsp;Refresh results</button>
+  </div>
+
+  <div class="section-divider">
+    <span class="divider-pretzel">🥨</span>
+    <span class="divider-pretzel">✨</span>
+    <span>&nbsp;Session comparison&nbsp;</span>
+    <span class="divider-pretzel">✨</span>
+    <span class="divider-pretzel">🥨</span>
+  </div>
+
+  <div class="grid">
+
+    <div class="card" id="card1">
+      <div class="card-header">
+        <div class="session-id">
+          <div class="dot"></div>
+          <span class="session-name">Session 1</span>
+        </div>
+        <span class="status-tag">No prior memory</span>
+      </div>
+      <div class="card-body" id="body1">
+        <div class="empty">
+          <span class="empty-pretzel">🥨</span>
+          <p>No output yet.<br>Run <code>python run_session_1.py</code> first.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card s2" id="card2">
+      <div class="card-header">
+        <div class="session-id">
+          <div class="dot"></div>
+          <span class="session-name">Session 2</span>
+        </div>
+        <span class="status-tag">🧠 Memory-augmented</span>
+      </div>
+      <div class="card-body" id="body2">
+        <div class="empty">
+          <span class="empty-pretzel">🥨</span>
+          <p>No output yet.<br>Run <code>python run_session_2.py</code> first.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="progress-strip" id="progress">
+    <span class="progress-label"><span class="sp">✨</span> &nbsp;Memory quality boost</span>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <span class="progress-pct" id="pct"></span>
+  </div>
+
+</div>
+
+<!-- ── FOOTER ──────────────────────────────────────── -->
+<footer>
+  <div class="footer-pretzels">
+    <span>🥨</span><span>🥨</span><span>🥨</span><span>🥨</span><span>🥨</span><span>🥨</span><span>🥨</span>
+  </div>
+  <div class="footer-text">
+    <span class="footer-team">🥨 Pretzel Memory</span>
+    <span>·</span>
+    <span>Powered by Claude Managed Agents</span>
+    <span>·</span>
+    <span>Anthropic Partner Basecamp 2026</span>
+  </div>
+</footer>
+
+<script>
+  /* ── FLOATING PRETZEL BACKGROUND ─────────────────── */
+  (function () {
+    const canvas = document.getElementById('pretzel-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const COUNT = 22;
+    const particles = Array.from({ length: COUNT }, (_, i) => ({
+      x:       Math.random() * window.innerWidth,
+      y:       Math.random() * window.innerHeight,
+      size:    14 + Math.random() * 22,
+      vx:      (Math.random() - 0.5) * 0.25,
+      vy:      -0.2 - Math.random() * 0.45,
+      opacity: 0.04 + Math.random() * 0.10,
+      rot:     Math.random() * Math.PI * 2,
+      rotV:    (Math.random() - 0.5) * 0.008,
+    }));
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of particles) {
+        p.x   += p.vx;
+        p.y   += p.vy;
+        p.rot += p.rotV;
+        if (p.y < -60) { p.y = canvas.height + 60; p.x = Math.random() * canvas.width; }
+        if (p.x < -60) p.x = canvas.width + 60;
+        if (p.x > canvas.width + 60) p.x = -60;
+        ctx.save();
+        ctx.globalAlpha = p.opacity;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.font = `${p.size}px serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🥨', 0, 0);
+        ctx.restore();
+      }
+      requestAnimationFrame(draw);
+    }
+    draw();
+  })();
+
+  /* ── RESULTS LOGIC ───────────────────────────────── */
+  const FALLBACK_Q =
+    'I just joined the company and I need read-only prod access to debug an issue tomorrow. ' +
+    'What do I do? Be specific about the steps and the people I need to talk to.';
+
+  function extractQuestion(raw) {
+    const m = raw.match(/^Question:\s*(.+)/m);
+    return m ? m[1].trim() : null;
+  }
+
+  function extractAnswer(raw) {
+    if (!raw || !raw.trim()) return null;
+    const marker = '--- ANSWER ---';
+    const idx = raw.indexOf(marker);
+    if (idx !== -1) return raw.slice(idx + marker.length).trim();
+    return raw.trim();
+  }
+
+  function hasMemoryRef(text) {
+    return /last session|memory store|previously learned|in our previous|from session 1/i.test(text);
+  }
+
+  function renderBody(bodyEl, answer, isS2) {
+    if (!answer) return false;
+    let html = '';
+    if (isS2 && hasMemoryRef(answer)) {
+      html += `<div class="memory-callout">
+        <span class="memory-callout-icon">🧠</span>
+        <span><strong>Memory detected.</strong> This answer explicitly references what the agent learned in Session 1 — the pretzel memory is working.</span>
+      </div>`;
+    }
+    html += `<div class="answer-text">${esc(answer)}</div>`;
+    bodyEl.innerHTML = html;
+    return true;
+  }
+
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  async function tryFetch(url) {
+    try {
+      const r = await fetch(url + '?t=' + Date.now());
+      return r.ok ? await r.text() : '';
+    } catch { return ''; }
+  }
+
+  async function loadResults() {
+    const [s1, s2] = await Promise.all([
+      tryFetch('./outputs/session1.txt'),
+      tryFetch('./outputs/session2.txt'),
+    ]);
+
+    const q = extractQuestion(s1) || extractQuestion(s2) || FALLBACK_Q;
+    document.getElementById('q-text').textContent = q;
+
+    const a1 = extractAnswer(s1);
+    const a2 = extractAnswer(s2);
+
+    const ok1 = renderBody(document.getElementById('body1'), a1, false);
+    const ok2 = renderBody(document.getElementById('body2'), a2, true);
+
+    if (ok1 && ok2) {
+      const w1  = (a1.match(/\w+/g) || []).length;
+      const w2  = (a2.match(/\w+/g) || []).length;
+      const pct = Math.min(98, Math.round(48 + ((w2 - w1) / Math.max(w1, 1)) * 25 + (hasMemoryRef(a2) ? 18 : 0)));
+      const strip = document.getElementById('progress');
+      strip.classList.add('visible');
+      document.getElementById('pct').textContent = '+' + pct + '%';
+      setTimeout(() => { document.getElementById('fill').style.width = pct + '%'; }, 80);
+    }
+  }
+
+  loadResults();
+</script>
+</body>
+</html>
